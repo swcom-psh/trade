@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAVETICKER TRADE - AI 주식 자동 투자 분석 시스템</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-icon">📈</div>
+                <div class="brand-text">
+                    <span class="brand-name">SAVETICKER</span>
+                    <span class="brand-sub">TRADE</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#dashboard" class="nav-item active" data-target="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>대시보드</span>
+                </a>
+                <a href="#portfolio" class="nav-item" data-target="portfolio">
+                    <i data-lucide="briefcase"></i>
+                    <span>내 포트폴리오</span>
+                </a>
+                <a href="#analysis" class="nav-item" data-target="analysis">
+                    <i data-lucide="trending-up"></i>
+                    <span>AI 종목 분석</span>
+                </a>
+                <a href="#news" class="nav-item" data-target="news">
+                    <i data-lucide="newspaper"></i>
+                    <span>실시간 뉴스</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="connection-status">
+                    <span class="status-dot online"></span>
+                    <span>서버 연동 상태: 정상</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-search" style="position: relative;">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="global-ticker-search" placeholder="종목 코드 입력 (예: AAPL, TSLA, MSFT)..." autocomplete="off">
+                    <button id="global-search-btn" class="btn btn-primary">분석</button>
+                    <div id="global-autocomplete" class="autocomplete-dropdown hidden"></div>
+                </div>
+                
+                <div class="header-profile">
+                    <button id="refresh-news-btn" class="btn btn-secondary">
+                        <i data-lucide="refresh-cw"></i>
+                        <span>뉴스 수집</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <section id="dashboard-view" class="view-section active">
+                <div class="welcome-banner">
+                    <div class="welcome-text">
+                        <h1>스마트한 투자의 시작, SAVETICKER</h1>
+                        <p>AI가 분석한 실시간 매매 신호와 뉴스를 바탕으로 최적의 투자 결정을 내리세요.</p>
+                    </div>
+                    <div class="welcome-stats">
+                        <div class="index-card">
+                            <span class="index-name">NASDAQ</span>
+                            <span class="index-value" id="nasdaq-val">Loading...</span>
+                            <span class="index-change" id="nasdaq-change">0.00%</span>
+                        </div>
+                        <div class="index-card">
+                            <span class="index-name">S&P 500</span>
+                            <span class="index-value" id="sp-val">Loading...</span>
+                            <span class="index-change" id="sp-change">0.00%</span>
+                        </div>
+                        <div class="index-card">
+                            <span class="index-name">KOSPI</span>
+                            <span class="index-value" id="kospi-val">Loading...</span>
+                            <span class="index-change" id="kospi-change">0.00%</span>
+                        </div>
+                        <div class="index-card">
+                            <span class="index-name">KOSDAQ</span>
+                            <span class="index-value" id="kosdaq-val">Loading...</span>
+                            <span class="index-change" id="kosdaq-change">0.00%</span>
+                        </div>
+                        <div class="index-card">
+                            <span class="index-name">환율 (USD/KRW)</span>
+                            <span class="index-value" id="exchange-val">Loading...</span>
+                            <span class="index-change" id="exchange-change">0.00%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Top Buy Recommendations -->
+                    <div class="dash-card reco-card">
+                        <div class="card-header">
+                            <h3>🔥 실시간 매매 신호 요약</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="reco-list" id="reco-summary-list">
+                                <div class="loading-spinner">데이터 로딩 중...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Market News -->
+                    <div class="dash-card news-dash-card">
+                        <div class="card-header">
+                            <h3>📰 최근 주요 뉴스</h3>
+                            <a href="#news" class="see-all-link">전체보기 <i data-lucide="arrow-right"></i></a>
+                        </div>
+                        <div class="card-body">
+                            <div class="news-list-mini" id="news-mini-list">
+                                <div class="loading-spinner">뉴스 로딩 중...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Portfolio View -->
+            <section id="portfolio-view" class="view-section">
+                <div class="section-title-bar">
+                    <h2>내 포트폴리오</h2>
+                    <div style="display: flex; gap: 10px;">
+                        <button id="share-portfolio-btn" class="btn btn-secondary">
+                            <i data-lucide="share-2"></i>
+                            <span>포트폴리오 공유</span>
+                        </button>
+                        <button id="open-add-holding-modal" class="btn btn-primary">
+                            <i data-lucide="plus"></i>
+                            <span>자산 추가</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Portfolio Summary cards -->
+                <div class="portfolio-summary-grid">
+                    <div class="summary-card">
+                        <span class="summary-label">총 평가자산</span>
+                        <h2 id="port-total-value">$0.00</h2>
+                    </div>
+                    <div class="summary-card">
+                        <span class="summary-label">총 매수금액</span>
+                        <h2 id="port-total-cost">$0.00</h2>
+                    </div>
+                    <div class="summary-card">
+                        <span class="summary-label">총 평가손익</span>
+                        <h2 id="port-total-pl" class="pl-neutral">$0.00 (0.00%)</h2>
+                    </div>
+                </div>
+
+                <div class="portfolio-details-grid">
+                    <!-- Holdings Table -->
+                    <div class="dash-card table-card">
+                        <div class="card-header">
+                            <h3>보유 주식 목록</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="holdings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>종목</th>
+                                            <th>보유량</th>
+                                            <th>평균단가</th>
+                                            <th>현재가</th>
+                                            <th>매수금액</th>
+                                            <th>평가금액</th>
+                                            <th>평가손익</th>
+                                            <th>관리</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="holdings-tbody">
+                                        <tr>
+                                            <td colspan="8" class="text-center">보유 주식이 없습니다. 우측 상단의 '자산 추가' 버튼을 눌러 등록하세요.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Asset Allocation Chart -->
+                    <div class="dash-card chart-card">
+                        <div class="card-header">
+                            <h3>자산 비중</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="allocation-chart-container">
+                                <canvas id="allocation-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Stock Analysis View -->
+            <section id="analysis-view" class="view-section">
+                <div class="section-title-bar">
+                    <h2>종목 정밀 분석 보고서</h2>
+                </div>
+
+                <div class="stock-search-container" style="position: relative;">
+                    <input type="text" id="analysis-ticker-input" placeholder="종목코드를 입력하세요 (예: AAPL)" autocomplete="off">
+                    <button id="analyze-btn" class="btn btn-primary">분석 시작</button>
+                    <div id="analysis-autocomplete" class="autocomplete-dropdown hidden"></div>
+                </div>
+
+                <div id="analysis-results" class="analysis-results-container hidden">
+                    <!-- Stock Header Summary -->
+                    <div class="stock-summary-banner">
+                        <div class="stock-title-info">
+                            <h1 id="analyzed-stock-name">Apple Inc. (AAPL)</h1>
+                            <div class="price-info">
+                                <span id="analyzed-stock-price" class="stock-price">$180.50</span>
+                                <span id="analyzed-stock-change" class="stock-change pos">+1.24%</span>
+                            </div>
+                        </div>
+                        <div class="decision-badge-container">
+                            <span class="badge-label">AI 최종 매매의견</span>
+                            <div id="decision-badge" class="decision-badge hold">HOLD</div>
+                        </div>
+                    </div>
+
+                    <!-- Target/Stop Loss & Rationale -->
+                    <div class="target-rationale-grid">
+                        <div class="dash-card target-card">
+                            <div class="card-body target-body">
+                                <div class="target-item">
+                                    <span class="target-label">목표가</span>
+                                    <h2 id="report-target-price" class="price-target">$200.00</h2>
+                                </div>
+                                <div class="target-item">
+                                    <span class="target-label">손절가</span>
+                                    <h2 id="report-stop-loss" class="price-stop">$165.00</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dash-card rationale-card">
+                            <div class="card-header">
+                                <h3>💡 투자 판단 근거</h3>
+                            </div>
+                            <div class="card-body">
+                                <p id="report-rationale">여기에 분석 사유가 표시됩니다.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart & Technical Indicators -->
+                    <div class="analysis-grid">
+                        <!-- Chart Card -->
+                        <div class="dash-card chart-large-card">
+                            <div class="card-header">
+                                <h3>주가 추이 & 볼린저 밴드</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="main-chart-container">
+                                    <canvas id="stock-main-chart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Technical Indicators list -->
+                        <div class="dash-card technicals-card">
+                            <div class="card-header">
+                                <h3>기술적 보조지표 분석</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="indicators-list">
+                                    <div class="ind-row">
+                                        <span class="ind-name">RSI (14)</span>
+                                        <span class="ind-value" id="ind-rsi">45.20</span>
+                                    </div>
+                                    <div class="ind-row">
+                                        <span class="ind-name">MACD</span>
+                                        <span class="ind-value" id="ind-macd">0.45</span>
+                                    </div>
+                                    <div class="ind-row">
+                                        <span class="ind-name">MACD Signal</span>
+                                        <span class="ind-value" id="ind-macd-sig">0.20</span>
+                                    </div>
+                                    <div class="ind-row">
+                                        <span class="ind-name">볼린저 밴드 상단</span>
+                                        <span class="ind-value" id="ind-bb-upper">$190.00</span>
+                                    </div>
+                                    <div class="ind-row">
+                                        <span class="ind-name">볼린저 밴드 하단</span>
+                                        <span class="ind-value" id="ind-bb-lower">$170.00</span>
+                                    </div>
+                                </div>
+                                <div class="signals-list-box">
+                                    <h4>포착된 신호</h4>
+                                    <ul id="detected-signals-ul">
+                                        <li>신호 데이터를 불러오는 중...</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Related News -->
+                    <div class="dash-card related-news-card">
+                        <div class="card-header">
+                            <h3>🔍 이 종목 관련 뉴스</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="news-list-mini" id="related-news-list">
+                                <div class="no-news-msg">관련 뉴스가 없습니다.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="analysis-empty-state" class="empty-state">
+                    <i data-lucide="trending-up" class="empty-icon"></i>
+                    <h3>종목 분석을 시작해 보세요</h3>
+                    <p>상단의 입력창에 종목코드를 입력하고 분석 시작 버튼을 누르면 AI 리포트가 생성됩니다.</p>
+                </div>
+            </section>
+
+            <!-- News View -->
+            <section id="news-view" class="view-section">
+                <div class="section-title-bar">
+                    <h2>실시간 종합 뉴스</h2>
+                </div>
+                
+                <div class="news-filter-bar">
+                    <button class="news-filter-btn active" data-filter="all">전체 뉴스</button>
+                    <button class="news-filter-btn" data-filter="reuters">Reuters</button>
+                    <button class="news-filter-btn" data-filter="bloomberg">Bloomberg</button>
+                </div>
+
+                <div class="news-grid" id="full-news-grid">
+                    <div class="loading-spinner">뉴스 데이터를 불러오는 중...</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add Holding Modal -->
+    <div id="add-holding-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>새 주식 등록</h3>
+                <span class="close-modal">&times;</span>
+            </div>
+            <form id="add-holding-form">
+                <div class="form-group">
+                    <label for="modal-ticker">종목 코드</label>
+                    <input type="text" id="modal-ticker" placeholder="예: AAPL, TSLA" required>
+                </div>
+                <div class="form-group">
+                    <label for="modal-price">평균 매수단가 ($)</label>
+                    <input type="number" step="0.01" id="modal-price" placeholder="예: 180.50" required>
+                </div>
+                <div class="form-group">
+                    <label for="modal-shares">보유 수량 (주)</label>
+                    <input type="number" step="0.0001" id="modal-shares" placeholder="예: 10" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary close-modal-btn">취소</button>
+                    <button type="submit" class="btn btn-primary">등록하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
